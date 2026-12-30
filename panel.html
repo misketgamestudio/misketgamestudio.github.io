@@ -19,7 +19,7 @@ input,select,textarea{background:#0f0c22;border:1px solid #4a3a72;border-radius:
 dialog{background:#1e183a;color:inherit;border:1px solid #4a3a72;border-radius:16px;padding:24px;width:min(94vw,460px)}dialog::backdrop{background:#0009}.uc{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
 #not{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f4ecdc;color:#15112c;padding:10px 18px;border-radius:12px;max-width:90vw}
 
-.ok{color:#8fdca2}.yok{color:#ff9d94}.cip[aria-pressed=true] .ok{color:#17692d}.cip[aria-pressed=true] .yok{color:#b3261e}tr.bt td{color:#a99fc0}tr.bt .tl button{text-decoration:line-through}
+tr.bt td{color:#a99fc0}tr.bt .tl button{text-decoration:line-through}
 .tk{overflow:auto;max-height:72vh;border:1px solid #4a3a72;border-radius:10px}table{border-collapse:separate;border-spacing:0;width:100%;min-width:860px;font-size:15px}th,td{border:solid #3a2c5c;border-width:0 1px 1px 0;padding:8px 10px;text-align:left;vertical-align:top}th{position:sticky;top:0;background:#2a2148;padding:0;z-index:1}th button,th span{display:block;width:100%;background:none;border:0;padding:10px;text-align:left;font-weight:700;white-space:nowrap}tbody tr{background:#1e183a}tbody tr:hover{background:#261f47}td.or{text-align:center}td input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;accent-color:#8fdca2}td.nt{padding:0;min-width:230px}td.nt input{border:0;border-radius:0;background:none;font-size:15px}td.nt input:focus{background:#0f0c22}td.tl{min-width:250px}td.tl button{background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}td.dr{white-space:nowrap}td.km{max-width:210px;overflow-wrap:anywhere}
 #yan{position:fixed;inset:0 auto 0 0;width:310px;display:flex;flex-direction:column;background:#0f0c22;border-right:1px solid #3a2c5c;z-index:3}.mk{padding:18px 18px 12px;font-size:19px;font-weight:700}.mk i,.mob i{font-style:normal;color:#ff9466}
 #agac{flex:1;overflow:auto;padding:0 8px 16px}#agac ul{list-style:none;margin:0;padding:0}#agac ul ul{margin-left:13px;padding-left:7px;border-left:1px solid #3a2c5c}#agac ul ul ul{margin:2px 0 8px 13px}
@@ -80,12 +80,10 @@ function agac(){
  const dl=(o,d,ad)=>{const k=o+'|'+d,a=acik.has(k),s=dalda(o,d).sort((x,y)=>cz(x)-cz(y));return el('li',{},el('button',{'data-k':k,'aria-expanded':String(a),'aria-current':String(!secili&&oyun===o&&dal===d),on:{click(){const ayni=!secili&&oyun===o&&dal===d;oyun=o;dal=d;secili=null;ara='';ayni?ac_(k):acik.add(k);ciz()}}},el('span',{},ad)),
   a?el('ul',{},s.slice(0,30).map(t=>yaprak(o,d,t)),s.length>30?el('li',{className:'yk'},`ve ${s.length-30} talep daha, tabloda hepsi var`):null,s.length?null:el('li',{className:'yk'},'Talep yok')):null)};
  const oy=(o,ad)=>{const a=acik.has(o),y=ait(o).filter(t=>!t.goruldu).length,n=(d,ad)=>dl(o,d,[ad+' ',el('span',{className:'say'},dalda(o,d).length)]);return el('li',{},el('button',{className:'oy','data-k':o,'aria-expanded':String(a),on:{click(){ac_(o);ciz()}}},el('span',{},ad),y?el('span',{className:'yeni'},y+' yeni'):null),
-  a?el('ul',{},n('hep','Bütün talepler'),['posta','play','elle'].map(d=>n(d,KAY[d])),el('li',{className:'bs'},'Etiketler'),etiketler.map(e=>dl(o,'#'+e.id,adet(e,o))),n('yok','Etiketsiz')):null)};
+  a?el('ul',{},n('hep','Bütün talepler'),['posta','play','elle'].map(d=>n(d,KAY[d])),el('li',{className:'bs'},'Etiketler'),etiketler.map(e=>n('#'+e.id,e.ad)),n('yok','Etiketsiz')):null)};
  return el('ul',{},oyunlar.map(o=>oy(o.kod,o.ad)),ait('').length?oy('','Oyunu belli olmayanlar'):null,el('li',{},el('button',{className:'tk0',style:'margin-top:10px;color:#cbb9d6','data-k':'+',on:{click:oyunEkle}},'+ Oyun ekle')))}
 const cozEt=()=>etiketler.find(x=>x.ad==='Çözüldü');
-// "Düzenlenecek (10 - 9 - 1)": toplam, çözülen, çözülmeyen
 const cozulmus=t=>{const c=cozEt();return!!c&&t.etiketler.includes(c.id)};
-const adet=(e,o)=>{const h=ait(o).filter(t=>t.etiketler.includes(e.id)),c=cozEt(),n=c?h.filter(t=>t.etiketler.includes(c.id)).length:0;return[e.ad].concat(e===c?` (${h.length})`:[` (${h.length} - `,el('span',{className:'ok',title:'Çözüldü'},n),' - ',el('span',{className:'yok',title:'Çözülmedi'},h.length-n),')'])};
 const yanitYaz=t=>t.yanit?`${new Date(t.yanit).toLocaleDateString('tr-TR')} tarihinde cevaplandı`:'Cevap verilmedi';
 function tabloEkran(){
  const c=cozEt(),cz=cozulmus,o=oyunlar.find(x=>x.kod===oyun);
