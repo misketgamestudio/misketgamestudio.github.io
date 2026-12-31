@@ -29,6 +29,7 @@ tr.bt td{color:#a99fc0}tr.bt .tl button{text-decoration:line-through}
 @media(max-width:820px){.mob{display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:2;padding:10px 14px;background:#0f0c22;border-bottom:1px solid #3a2c5c}#yan{transform:translateX(-100%);width:min(320px,88vw);visibility:hidden;transition:transform .18s}.menu #yan{transform:none;visibility:visible}main{margin:0;padding:18px 14px 50px}}
 @media(min-width:821px){#perde{display:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .srm{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:760px;margin-bottom:22px}.srm div{background:#1e183a;border:1px solid #3a2c5c;border-radius:14px;padding:14px 18px}.srm b{display:block;font-size:30px;line-height:1.2}.tk.st{max-width:900px}.st table{min-width:560px}.st td:first-child{font-weight:700}
+.nk{background:#1e183a;border:1px solid #3a2c5c;border-radius:14px;max-width:900px;margin-bottom:12px}.nk summary{cursor:pointer;padding:14px 18px;font-size:18px;font-weight:700;overflow-wrap:anywhere}.nk>div{padding:0 18px 16px}.nk h2{margin:18px 0 4px}.nk p{margin:6px 0;overflow-wrap:anywhere}.nk label{display:flex;gap:12px;align-items:flex-start;margin:0;padding:7px 0;font-size:16px;color:inherit;cursor:pointer}.nk label input{flex:none;width:22px;height:22px;min-height:22px;margin:1px 0 0;accent-color:#8fdca2}.nk label span{margin:0;overflow-wrap:anywhere}.nk input:checked+span{color:#a99fc0;text-decoration:line-through}dialog.gn{width:min(94vw,760px)}
 </style></head><body>
 <div id="giris" class="kutu" hidden><h1>Talep takip</h1><form id="gf"><label>E-posta<input name="e" type="email" autocomplete="username" required></label><label>Şifre<input name="s" type="password" autocomplete="current-password" required></label><button class="dg ana" style="width:100%">Giriş yap</button><p id="gh" role="alert" style="color:#ff9d94;margin:12px 0 0"></p></form></div>
 <div id="uyg" hidden><header class="mob"><button class="dg" id="mac">☰ Talepler</button><b>misket <i>studio</i></b></header><nav id="yan" aria-label="Talepler"><div class="mk">misket <i>studio</i></div><div id="agac"></div><div class="alt"><button class="dg" id="yenile">Yenile</button><button class="dg duz" id="cik">Çıkış</button></div></nav><div id="perde" hidden></div><main id="ana" tabindex="-1"></main></div>
@@ -39,7 +40,7 @@ const $=s=>document.querySelector(s),OT='panel.oturum';
 // Dışarıdan gelen metin hiçbir yerde HTML olarak basılmaz, hep textContent
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const k in o){const v=o[k];if(v==null)continue;if(k==='on')for(const x in v)e.addEventListener(x,v[x]);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
 const KAY={posta:'E-posta',play:'Google Play',elle:'Elle eklendi'};
-let ot=null,oyunlar=[],etiketler=[],talepler=[],surumler=[],bakilan=[],oyun=null,dal='hep',ara='',secili=null,nz,acik=new Set,sira=['tarih',-1];
+let ot=null,oyunlar=[],etiketler=[],talepler=[],surumler=[],bakilan=[],defter=[],notAcik=new Set,oyun=null,dal='hep',ara='',secili=null,nz,acik=new Set,sira=['tarih',-1];
 try{ot=JSON.parse(localStorage.getItem(OT))}catch{}
 const sakla=o=>{ot=o;try{o?localStorage.setItem(OT,JSON.stringify(o)):localStorage.removeItem(OT)}catch{}};
 const bildir=m=>{const n=$('#not');n.textContent=m;n.hidden=false;clearTimeout(nz);nz=setTimeout(()=>n.hidden=true,4000)};
@@ -53,14 +54,14 @@ async function api(yol,o={},tek){
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).message||'sunucu '+r.status);
  return r.status===204?null:r.json().catch(()=>null)}
 const GERI={Prefer:'return=representation'};
-function cikis(){if(ot)fetch(`${URL_}/auth/v1/logout`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ot.a}}).catch(()=>{});sakla(null);talepler=[];surumler=[];bakilan=[];oyunlar=[];secili=null;oyun=null;dal='hep';acik.clear();menu(false);$('#dlg').close();$('#ana').replaceChildren();$('#agac').replaceChildren();ekran()}
+function cikis(){if(ot)fetch(`${URL_}/auth/v1/logout`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ot.a}}).catch(()=>{});sakla(null);talepler=[];surumler=[];bakilan=[];defter=[];notAcik.clear();oyunlar=[];secili=null;oyun=null;dal='hep';acik.clear();menu(false);$('#dlg').close();$('#ana').replaceChildren();$('#agac').replaceChildren();ekran()}
 function ekran(){$('#giris').hidden=!!ot;$('#uyg').hidden=!ot;document.title='Talep takip - Misket Studio'}
 async function getir(){
  const y=await api('rpc/panel_benim',{method:'POST',body:'{}'});
  if(y!==true){cikis();$('#gh').textContent='Bu hesabın panele izni yok.';return}
  surumCek();
  const t=[];for(let i=0;i<20;i++){const p=await api(`talep?select=*&order=tarih.desc,id.desc&limit=1000&offset=${i*1000}`);t.push(...p);if(p.length<1000)break}
- [oyunlar,etiketler]=await Promise.all([api('panel_oyun?select=*&order=tarih'),api('panel_etiket?select=*&order=id'),surumGetir()]);talepler=t;
+ [oyunlar,etiketler]=await Promise.all([api('panel_oyun?select=*&order=tarih'),api('panel_etiket?select=*&order=id'),surumGetir(),notGetir()]);talepler=t;
  if(secili)secili=talepler.find(x=>x.id===secili.id)||null;
  if(oyun===null||oyun&&!oyunlar.some(o=>o.kod===oyun)){oyun=oyunlar[0]?.kod??'';dal='hep';acik.add(oyun)}
  ciz()}
@@ -70,6 +71,7 @@ const surumGetir=async()=>{try{[surumler,bakilan]=await Promise.all([api('panel_
 let cekSon=0;async function surumCek(){if(Date.now()-cekSon<65000)return;cekSon=Date.now();try{if(ot){const e=JSON.stringify(surumler);await surumGetir();if(dal==='surum'||JSON.stringify(surumler)!==e)yazmiyor()&&ciz()}}catch{}}
 const yazmiyor=()=>!$('#dlg').open&&!/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&!(document.activeElement?.tagName==='INPUT'&&document.activeElement.type!=='checkbox');
 const KNL={uretim:'Herkese açık',acik:'Açık test',kapali:'Kapalı test',ic:'Dahili test'},DRM={yayinda:['Yayında','yesil'],incelemede:['Google incelemesinde','sari'],onaylandi:['Onaylandı, yayınlanmadı','mavi'],bekliyor:['İncelemeye gönderilmedi','gri'],taslak:['Taslak','gri'],reddedildi:['Reddedildi','kirmizi']};
+const notGetir=async()=>{try{defter=await api('panel_not?select=*&order=id')}catch{defter=null}};
 const srm=o=>surumler.filter(x=>x.oyun===o);
 // Son sürüm: herkese açık varsa o, yoksa testteki en yeni yayın
 const sonSurum=o=>Object.keys(KNL).map(k=>srm(o).find(x=>x.kanal===k&&x.durum==='yayinda')).find(Boolean);
@@ -92,6 +94,7 @@ function agac(){
   a?el('ul',{},
    el('li',{},el('button',{'data-k':h,'aria-expanded':String(ha),'aria-current':String(secik(o,'hep')),on:{click(){git(o,'hep');ac_(h);ciz()}}},sayi(o,'hep','Bütün talepler')),ha?el('ul',{},['posta','play','elle'].map(d=>yap(o,d,KAY[d]))):null),
    o?el('li',{},el('button',{className:'tk0',style:'padding-left:26px','data-k':o+'|surum','aria-current':String(secik(o,'surum')),on:{click(){git(o,'surum');menu(false);ciz();surumCek()}}},el('span',{},'Sürümler ',el('span',{className:'say'},sonSurum(o)?.ad||'')))):null,
+   o?el('li',{},el('button',{className:'tk0',style:'padding-left:26px','data-k':o+'|not','aria-current':String(secik(o,'not')),on:{click(){git(o,'not');menu(false);ciz()}}},el('span',{},'Notlar ',el('span',{className:'say'},defter?.filter(n=>n.oyun===o).length||'')))):null,
    el('li',{},el('button',{'data-k':e,'aria-expanded':String(ea),on:{click(){ac_(e);ciz()}}},el('span',{},'Etiketler')),ea?el('ul',{},etiketler.map(x=>yap(o,'#'+x.id,x.ad)),yap(o,'yok','Etiketsiz')):null)):null)};
  return el('ul',{},oyunlar.map(o=>oy(o.kod,o.ad)),ait('').length?oy('','Oyunu belli olmayanlar'):null,el('li',{},el('button',{className:'tk0',style:'margin-top:10px;color:#cbb9d6','data-k':'+',on:{click:oyunEkle}},'+ Oyun ekle')))}
 const cozEt=()=>etiketler.find(x=>x.ad==='Çözüldü');
@@ -103,7 +106,18 @@ function surumEkran(){const o=oyunlar.find(x=>x.kod===oyun),l=srm(oyun),son=sonS
   son||yeni?el('div',{className:'srm'},son?kart('Son sürüm',son,`${KNL[son.kanal]} · ${trh(son.yayin,1)}`):null,yeni?kart('Yolda',yeni,`${DRM[yeni.durum][0]} · ${trh(yeni.ilk,1)}`):null):null,
   l.length?el('div',{className:'tk st'},el('table',{},el('thead',{},el('tr',{},['Sürüm','Durum','Yayınlandı','Kanal','Kod','Neler değişti'].map(x=>el('th',{scope:'col'},el('span',{},x))))),el('tbody',{},l.map(x=>{const[a,rk]=x.durum==='yayinda'&&!canli.has(x)?['Yerine yenisi geçti','gri']:DRM[x.durum];return el('tr',{},el('td',{},x.ad),el('td',{},el('span',{className:'et '+rk},a)),el('td',{className:'dr'},x.yayin?trh(x.yayin,1):'-'),el('td',{className:'dr'},KNL[x.kanal]),el('td',{},x.kod),el('td',{},x.notlar))})))):el('div',{className:'bos'},'Bu oyunun sürüm bilgisi henüz yok.'),
   b?el('p',{className:'sol',style:'margin-top:12px'},b.hata?"Google Play'den son bilgi alınamadı, tablo en son bilinen hâli gösteriyor.":`Google Play'e son bakış: ${trh(b.bakildi,1)}`):null)}
+// Not biçimi: "# " başlık, "[ ] " işaretlenebilir adım, ötekiler düz yazı
+async function notYaz(n,d){const[r]=await api('panel_not?id=eq.'+n.id,{method:'PATCH',headers:GERI,body:JSON.stringify({...d,guncel:new Date().toISOString()})})||[];if(!r)throw Error('kayıt yok');Object.assign(n,r)}
+function notPencere(n){pencere(n?'Notu düzenle':'Yeni not',[el('label',{},'Başlık',el('input',{name:'baslik',required:true,maxLength:120,value:n?.baslik||''})),el('label',{},'Not',el('textarea',{name:'metin',rows:14,maxLength:20000,value:n?.metin||''})),el('p',{className:'sol',style:'font-size:14px'},'Satır başına "[ ] " yazarsan işaretlenebilir adım, "# " yazarsan başlık olur.')],async v=>{const d={baslik:v.baslik.trim(),metin:v.metin.replace(/\r/g,'')};if(!d.baslik)throw Error('başlık');if(n)await notYaz(n,d);else{const[y]=await api('panel_not',{method:'POST',headers:GERI,body:JSON.stringify({...d,oyun})});defter.push(y);notAcik.add(y.id)}ciz()});$('#dlg').className='gn'}
+function notKart(n){const L=n.metin.split('\n'),adim=/^\[( |x)\] /i,var_=L.some(x=>/^\[x\] /i.test(x));
+ const satir=(x,i)=>adim.test(x)?el('label',{},el('input',{type:'checkbox',checked:x[1]!==' ',on:{change(ev){const c=ev.target,v=c.checked;guven(async()=>{const M=n.metin.split('\n');M[i]=(v?'[x]':'[ ]')+x.slice(3);const e=n.metin;n.metin=M.join('\n');try{await notYaz(n,{metin:n.metin})}catch(h){n.metin=e;c.checked=!v;throw h}ciz()})}}}),el('span',{},x.slice(4))):x.startsWith('# ')?el('h2',{},x.slice(2)):x.trim()?el('p',{},x):null;
+ return el('details',{className:'nk',open:notAcik.has(n.id),on:{toggle(ev){ev.target.open?notAcik.add(n.id):notAcik.delete(n.id)}}},el('summary',{},n.baslik),el('div',{},L.map(satir),el('p',{className:'sol',style:'margin-top:16px;font-size:14px'},'Son değişiklik: '+trh(n.guncel,1)),el('div',{className:'suz',style:'margin:10px 0 0'},el('button',{className:'dg',on:{click:()=>notPencere(n)}},'Düzenle'),
+  var_?el('button',{className:'dg',on:{click:()=>guven(async()=>{await notYaz(n,{metin:n.metin.replace(/^\[x\] /gim,'[ ] ')});ciz()})}},'İşaretleri temizle'):null,
+  el('button',{className:'dg duz',on:{click(ev){const b=ev.target;if(!b.dataset.e){b.dataset.e=1;b.textContent='Emin misin?';return}guven(async()=>{await api('panel_not?id=eq.'+n.id,{method:'DELETE'});defter=defter.filter(x=>x!==n);ciz()})}}},'Sil'))))}
+function notEkran(){const l=defter?.filter(n=>n.oyun===oyun);if(l?.length===1)notAcik.add(l[0].id);
+ $('#ana').replaceChildren(el('p',{className:'sol'},oyunlar.find(x=>x.kod===oyun)?.ad||''),el('h1',{},'Notlar'),...(l?[el('div',{className:'suz'},el('button',{className:'dg ana',on:{click:()=>notPencere()}},'Yeni not')),...(l.length?l.map(notKart):[el('div',{className:'bos'},'Henüz not yok.')])]:[el('div',{className:'bos'},'Notlar şu an açılamadı, Yenile düğmesine bas.')]))}
 function tabloEkran(){
+ if(dal==='not')return notEkran();
  if(dal==='surum')return surumEkran();
  const c=cozEt(),cz=cozulmus,o=oyunlar.find(x=>x.kod===oyun);
  const K=[['konu','Talep',t=>sade(t.konu||t.metin)],['notlar','Not',t=>sade(t.notlar)],['kaynak','Kaynak',t=>KAY[t.kaynak]],['gonderen','Kimden',t=>sade(t.gonderen)],['tarih','Tarih',t=>t.tarih]];
@@ -136,7 +150,7 @@ function ayrinti(){const t=secili;
   /^https:\/\/(mail|play)\.google\.com\//.test(t.baglanti||'')?el('a',{className:'dg',href:t.baglanti,target:'_blank',rel:'noopener noreferrer',style:'color:inherit;text-decoration:none'},t.kaynak==='posta'?"Gmail'de aç":"Play Console'da aç"):null,
   el('button',{className:'dg duz',on:{click:()=>guven(async()=>{await yaz(t,{goruldu:false});secili=null;ciz()})}},'Yeni olarak bırak')),
   oyunlar.length>1||!t.oyun?el('label',{},'Oyun',el('select',{on:{change:e=>guven(()=>yaz(t,{oyun:e.target.value||null}))}},el('option',{value:'',selected:!t.oyun},'Belli değil'),oyunlar.map(o=>el('option',{value:o.kod,selected:o.kod===t.oyun},o.ad)))):null)}
-function pencere(b,icerik,f,ad='Kaydet'){const d=$('#dlg');d.replaceChildren(el('form',{on:{submit(e){e.preventDefault();guven(async()=>{await f(Object.fromEntries(new FormData(e.target)));d.close()})}}},el('h1',{},b),icerik,el('div',{className:'uc'},el('button',{type:'button',className:'dg',on:{click:()=>d.close()}},f?'Vazgeç':'Kapat'),f?el('button',{className:'dg ana'},ad):null)));if(!d.open)d.showModal()}
+function pencere(b,icerik,f,ad='Kaydet'){const d=$('#dlg');d.className='';d.replaceChildren(el('form',{on:{submit(e){e.preventDefault();guven(async()=>{await f(Object.fromEntries(new FormData(e.target)));d.close()})}}},el('h1',{},b),icerik,el('div',{className:'uc'},el('button',{type:'button',className:'dg',on:{click:()=>d.close()}},f?'Vazgeç':'Kapat'),f?el('button',{className:'dg ana'},ad):null)));if(!d.open)d.showModal()}
 function elleEkle(){const o=oyun||null;pencere('Talep ekle',[el('label',{},'Kimden',el('input',{name:'gonderen',maxLength:200})),el('label',{},'Mesaj',el('textarea',{name:'metin',rows:5,required:true,maxLength:8000}))],async v=>{const[t]=await api('talep',{method:'POST',headers:GERI,body:JSON.stringify({kaynak:'elle',oyun:o,gonderen:v.gonderen,metin:v.metin,goruldu:true})});talepler.unshift(t);secili=t;ciz()},'Ekle')}
 function oyunEkle(){pencere('Oyun ekle',[el('label',{},'Oyunun adı',el('input',{name:'ad',required:true,maxLength:60})),el('label',{},'Google Play paket adı (varsa)',el('input',{name:'paket',placeholder:'com.ornek.oyun'})),el('label',{},'Postada aranacak kelimeler, virgülle ayır',el('input',{name:'k'}))],async v=>{
  const kod=v.ad.toLocaleLowerCase('tr').replace(/[ıüöşğç]/g,h=>({ı:'i',ü:'u',ö:'o',ş:'s',ğ:'g',ç:'c'})[h]).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
