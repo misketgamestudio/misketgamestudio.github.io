@@ -28,6 +28,7 @@ tr.bt td{color:#a99fc0}tr.bt .tl button{text-decoration:line-through}
 .alt{display:flex;gap:8px;padding:12px;border-top:1px solid #3a2c5c}.alt .dg{flex:1}.mob{display:none}#perde{position:fixed;inset:0;background:#000a;z-index:2}td .et{margin:0 4px 4px 0;white-space:nowrap}td.eti{min-width:120px}td.km{min-width:190px}
 @media(max-width:820px){.mob{display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:2;padding:10px 14px;background:#0f0c22;border-bottom:1px solid #3a2c5c}#yan{transform:translateX(-100%);width:min(320px,88vw);visibility:hidden;transition:transform .18s}.menu #yan{transform:none;visibility:visible}main{margin:0;padding:18px 14px 50px}}
 @media(min-width:821px){#perde{display:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.srm{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:760px;margin-bottom:22px}.srm div{background:#1e183a;border:1px solid #3a2c5c;border-radius:14px;padding:14px 18px}.srm b{display:block;font-size:30px;line-height:1.2}.tk.st{max-width:900px}.st table{min-width:560px}.st td:first-child{font-weight:700}
 </style></head><body>
 <div id="giris" class="kutu" hidden><h1>Talep takip</h1><form id="gf"><label>E-posta<input name="e" type="email" autocomplete="username" required></label><label>Şifre<input name="s" type="password" autocomplete="current-password" required></label><button class="dg ana" style="width:100%">Giriş yap</button><p id="gh" role="alert" style="color:#ff9d94;margin:12px 0 0"></p></form></div>
 <div id="uyg" hidden><header class="mob"><button class="dg" id="mac">☰ Talepler</button><b>misket <i>studio</i></b></header><nav id="yan" aria-label="Talepler"><div class="mk">misket <i>studio</i></div><div id="agac"></div><div class="alt"><button class="dg" id="yenile">Yenile</button><button class="dg duz" id="cik">Çıkış</button></div></nav><div id="perde" hidden></div><main id="ana" tabindex="-1"></main></div>
@@ -38,7 +39,7 @@ const $=s=>document.querySelector(s),OT='panel.oturum';
 // Dışarıdan gelen metin hiçbir yerde HTML olarak basılmaz, hep textContent
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const k in o){const v=o[k];if(v==null)continue;if(k==='on')for(const x in v)e.addEventListener(x,v[x]);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
 const KAY={posta:'E-posta',play:'Google Play',elle:'Elle eklendi'};
-let ot=null,oyunlar=[],etiketler=[],talepler=[],oyun=null,dal='hep',ara='',secili=null,nz,acik=new Set,sira=['tarih',-1];
+let ot=null,oyunlar=[],etiketler=[],talepler=[],surumler=[],bakilan=[],oyun=null,dal='hep',ara='',secili=null,nz,acik=new Set,sira=['tarih',-1];
 try{ot=JSON.parse(localStorage.getItem(OT))}catch{}
 const sakla=o=>{ot=o;try{o?localStorage.setItem(OT,JSON.stringify(o)):localStorage.removeItem(OT)}catch{}};
 const bildir=m=>{const n=$('#not');n.textContent=m;n.hidden=false;clearTimeout(nz);nz=setTimeout(()=>n.hidden=true,4000)};
@@ -52,16 +53,26 @@ async function api(yol,o={},tek){
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).message||'sunucu '+r.status);
  return r.status===204?null:r.json().catch(()=>null)}
 const GERI={Prefer:'return=representation'};
-function cikis(){if(ot)fetch(`${URL_}/auth/v1/logout`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ot.a}}).catch(()=>{});sakla(null);talepler=[];oyunlar=[];secili=null;oyun=null;dal='hep';acik.clear();menu(false);$('#dlg').close();$('#ana').replaceChildren();$('#agac').replaceChildren();ekran()}
+function cikis(){if(ot)fetch(`${URL_}/auth/v1/logout`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ot.a}}).catch(()=>{});sakla(null);talepler=[];surumler=[];bakilan=[];oyunlar=[];secili=null;oyun=null;dal='hep';acik.clear();menu(false);$('#dlg').close();$('#ana').replaceChildren();$('#agac').replaceChildren();ekran()}
 function ekran(){$('#giris').hidden=!!ot;$('#uyg').hidden=!ot;document.title='Talep takip - Misket Studio'}
 async function getir(){
  const y=await api('rpc/panel_benim',{method:'POST',body:'{}'});
  if(y!==true){cikis();$('#gh').textContent='Bu hesabın panele izni yok.';return}
+ surumCek();
  const t=[];for(let i=0;i<20;i++){const p=await api(`talep?select=*&order=tarih.desc,id.desc&limit=1000&offset=${i*1000}`);t.push(...p);if(p.length<1000)break}
- [oyunlar,etiketler]=await Promise.all([api('panel_oyun?select=*&order=tarih'),api('panel_etiket?select=*&order=id')]);talepler=t;
+ [oyunlar,etiketler]=await Promise.all([api('panel_oyun?select=*&order=tarih'),api('panel_etiket?select=*&order=id'),surumGetir()]);talepler=t;
  if(secili)secili=talepler.find(x=>x.id===secili.id)||null;
  if(oyun===null||oyun&&!oyunlar.some(o=>o.kod===oyun)){oyun=oyunlar[0]?.kod??'';dal='hep';acik.add(oyun)}
  ciz()}
+// Sürümler Google Play'den gelir. Tablo ya da işlev daha kurulmadıysa panelin geri kalanı yine çalışır
+// Google'a 10 dakikada bir sunucunun kendi zamanlayıcısı bakar, panel yalnızca tabloyu okur
+const surumGetir=async()=>{try{[surumler,bakilan]=await Promise.all([api('panel_surum?select=*&order=kod.desc&limit=500'),api('panel_surum_bak?select=*')])}catch{}};
+let cekSon=0;async function surumCek(){if(Date.now()-cekSon<65000)return;cekSon=Date.now();try{if(ot){const e=JSON.stringify(surumler);await surumGetir();if(dal==='surum'||JSON.stringify(surumler)!==e)yazmiyor()&&ciz()}}catch{}}
+const yazmiyor=()=>!$('#dlg').open&&!/^(TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&!(document.activeElement?.tagName==='INPUT'&&document.activeElement.type!=='checkbox');
+const KNL={uretim:'Herkese açık',acik:'Açık test',kapali:'Kapalı test',ic:'Dahili test'},DRM={yayinda:['Yayında','yesil'],incelemede:['Google incelemesinde','sari'],onaylandi:['Onaylandı, yayınlanmadı','mavi'],bekliyor:['İncelemeye gönderilmedi','gri'],taslak:['Taslak','gri'],reddedildi:['Reddedildi','kirmizi']};
+const srm=o=>surumler.filter(x=>x.oyun===o);
+// Son sürüm: herkese açık varsa o, yoksa testteki en yeni yayın
+const sonSurum=o=>Object.keys(KNL).map(k=>srm(o).find(x=>x.kanal===k&&x.durum==='yayinda')).find(Boolean);
 const guven=async f=>{try{await f()}catch(h){console.error(h);if(ot)bildir('Olmadı, bağlantını kontrol edip yeniden dene.')}};
 const trh=(t,u)=>new Date(t).toLocaleString('tr-TR',u?{dateStyle:'long',timeStyle:'short'}:{day:'numeric',month:'short'});
 const sade=s=>(s||'').toLocaleLowerCase('tr');
@@ -80,12 +91,20 @@ function agac(){
  const oy=(o,ad)=>{const a=acik.has(o),y=ait(o).filter(t=>!t.goruldu).length,h=o+'|hep',e=o+'|et',ha=acik.has(h),ea=acik.has(e);return el('li',{},el('button',{className:'oy','data-k':o,'aria-expanded':String(a),on:{click(){ac_(o);ciz()}}},el('span',{},ad),y?el('span',{className:'yeni'},y+' yeni'):null),
   a?el('ul',{},
    el('li',{},el('button',{'data-k':h,'aria-expanded':String(ha),'aria-current':String(secik(o,'hep')),on:{click(){git(o,'hep');ac_(h);ciz()}}},sayi(o,'hep','Bütün talepler')),ha?el('ul',{},['posta','play','elle'].map(d=>yap(o,d,KAY[d]))):null),
+   o?el('li',{},el('button',{className:'tk0',style:'padding-left:26px','data-k':o+'|surum','aria-current':String(secik(o,'surum')),on:{click(){git(o,'surum');menu(false);ciz();surumCek()}}},el('span',{},'Sürümler ',el('span',{className:'say'},sonSurum(o)?.ad||'')))):null,
    el('li',{},el('button',{'data-k':e,'aria-expanded':String(ea),on:{click(){ac_(e);ciz()}}},el('span',{},'Etiketler')),ea?el('ul',{},etiketler.map(x=>yap(o,'#'+x.id,x.ad)),yap(o,'yok','Etiketsiz')):null)):null)};
  return el('ul',{},oyunlar.map(o=>oy(o.kod,o.ad)),ait('').length?oy('','Oyunu belli olmayanlar'):null,el('li',{},el('button',{className:'tk0',style:'margin-top:10px;color:#cbb9d6','data-k':'+',on:{click:oyunEkle}},'+ Oyun ekle')))}
 const cozEt=()=>etiketler.find(x=>x.ad==='Çözüldü');
 const cozulmus=t=>{const c=cozEt();return!!c&&t.etiketler.includes(c.id)};
 const yanitYaz=t=>t.yanit?`${new Date(t.yanit).toLocaleDateString('tr-TR')} tarihinde cevaplandı`:'Cevap verilmedi';
+function surumEkran(){const o=oyunlar.find(x=>x.kod===oyun),l=srm(oyun),son=sonSurum(oyun),yeni=l.find(x=>x.durum!=='yayinda'&&(!son||x.kod>son.kod)),b=bakilan.find(x=>x.oyun===oyun);
+ const canli=new Set(Object.keys(KNL).map(k=>l.find(x=>x.kanal===k&&x.durum==='yayinda')).filter(Boolean)),kart=(ad,x,alt)=>el('div',{},el('span',{className:'sol'},ad),el('b',{},x.ad),el('span',{className:'sol'},alt));
+ $('#ana').replaceChildren(el('p',{className:'sol'},o?.ad||''),el('h1',{},'Sürümler'),
+  son||yeni?el('div',{className:'srm'},son?kart('Son sürüm',son,`${KNL[son.kanal]} · ${trh(son.yayin,1)}`):null,yeni?kart('Yolda',yeni,`${DRM[yeni.durum][0]} · ${trh(yeni.ilk,1)}`):null):null,
+  l.length?el('div',{className:'tk st'},el('table',{},el('thead',{},el('tr',{},['Sürüm','Durum','Yayınlandı','Kanal','Kod','Neler değişti'].map(x=>el('th',{scope:'col'},el('span',{},x))))),el('tbody',{},l.map(x=>{const[a,rk]=x.durum==='yayinda'&&!canli.has(x)?['Yerine yenisi geçti','gri']:DRM[x.durum];return el('tr',{},el('td',{},x.ad),el('td',{},el('span',{className:'et '+rk},a)),el('td',{className:'dr'},x.yayin?trh(x.yayin,1):'-'),el('td',{className:'dr'},KNL[x.kanal]),el('td',{},x.kod),el('td',{},x.notlar))})))):el('div',{className:'bos'},'Bu oyunun sürüm bilgisi henüz yok.'),
+  b?el('p',{className:'sol',style:'margin-top:12px'},b.hata?"Google Play'den son bilgi alınamadı, tablo en son bilinen hâli gösteriyor.":`Google Play'e son bakış: ${trh(b.bakildi,1)}`):null)}
 function tabloEkran(){
+ if(dal==='surum')return surumEkran();
  const c=cozEt(),cz=cozulmus,o=oyunlar.find(x=>x.kod===oyun);
  const K=[['konu','Talep',t=>sade(t.konu||t.metin)],['notlar','Not',t=>sade(t.notlar)],['kaynak','Kaynak',t=>KAY[t.kaynak]],['gonderen','Kimden',t=>sade(t.gonderen)],['tarih','Tarih',t=>t.tarih]];
  // Çözülmeyenler hep üstte
@@ -130,6 +149,6 @@ $('#cik').onclick=cikis;$('#mac').onclick=()=>menu(true);$('#perde').onclick=()=
 $('#yenile').onclick=()=>{try{sessionStorage.setItem('panel.yer',JSON.stringify([oyun,dal,[...acik]]))}catch{}location.reload()};
 try{const y=JSON.parse(sessionStorage.getItem('panel.yer'));sessionStorage.removeItem('panel.yer');if(y){[oyun,dal]=y;acik=new Set(y[2]);setTimeout(()=>ot&&bildir('Güncel'),900)}}catch{}
 // Açıkken dakikada bir kendisi bakar. Bir şey yazılırken karışmaz
-let sonHal='';setInterval(async()=>{if(!ot||document.hidden||$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!=='checkbox')return;const n=$('#ana textarea');if(n&&n.value!==secili?.notlar)return;try{const h=JSON.stringify(await api('talep?select=id,goruldu,etiketler,notlar,yanit,metin&order=tarih.desc&limit=200'));if(h!==sonHal)await getir();sonHal=h}catch{}},60000);
+let sonHal='';setInterval(async()=>{if(!ot||document.hidden||$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!=='checkbox')return;const n=$('#ana textarea');if(n&&n.value!==secili?.notlar)return;try{const h=JSON.stringify(await api('talep?select=id,goruldu,etiketler,notlar,yanit,metin&order=tarih.desc&limit=200'));if(h!==sonHal)await getir();sonHal=h;surumCek()}catch{}},60000);
 ekran();if(ot)guven(getir);
 </script></body></html>
